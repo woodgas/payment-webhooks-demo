@@ -6,8 +6,10 @@ services:
       - .:/app
     ports:
       - "127.0.0.1:8080:8000"
+    # Files created in the container belong to you, not to root.
+    user: "${APP_UID:-1000}"
     environment:
-      COMPOSER_ALLOW_SUPERUSER: "1"
+      HOME: /tmp
     depends_on:
       database:
         condition: service_healthy
