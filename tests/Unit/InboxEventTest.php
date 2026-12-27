@@ -13,7 +13,7 @@ final class InboxEventTest extends TestCase
     public function testDelayGrowsAndTheFifthFailureIsFinal(): void
     {
         $now = new \DateTimeImmutable('2026-01-01 12:00:00');
-        $event = new InboxEvent('acme', 'evt_1', '{}', $now);
+        $event = new InboxEvent('checkoutcom', 'evt_1', '{}', $now);
 
         foreach ([60, 300, 1800, 7200] as $delay) {
             self::assertTrue($event->isDue($now));

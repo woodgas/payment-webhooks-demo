@@ -81,7 +81,7 @@ final class PaymentTest extends TestCase
 
     private function pendingPayment(): Payment
     {
-        return new Payment('acme', 'pay_1', new Money(5000, 'EUR'));
+        return new Payment('checkoutcom', 'pay_1', new Money(5000, 'EUR'));
     }
 
     private function capturedPayment(): Payment
