@@ -71,7 +71,7 @@ final readonly class MollieWebhookGateway implements WebhookGateway
         $events = [];
 
         foreach ($payment->has('_embedded') ? $payment->object('_embedded')->objects('refunds') : [] as $refund) {
-            if ('refunded' === $refund->text('status')) {
+            if ($refund->text('status') === 'refunded') {
                 $events[] = new PaymentRefunded(
                     $paymentId,
                     $refund->identifier('id'),
@@ -86,7 +86,7 @@ final readonly class MollieWebhookGateway implements WebhookGateway
     private function paymentId(mixed $id): string
     {
         // The id becomes a part of a URL, so its format matters.
-        return \is_string($id) && 1 === preg_match('/^tr_[A-Za-z0-9]{1,60}$/D', $id)
+        return is_string($id) && preg_match('/^tr_[A-Za-z0-9]{1,60}$/D', $id) === 1
             ? $id
             : throw new InvalidPayload('Field "id" must be a Mollie payment id.');
     }

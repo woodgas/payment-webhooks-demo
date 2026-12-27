@@ -77,6 +77,6 @@ final readonly class DoctrineInbox implements Inbox
 
     private function notFound(int $id): \RuntimeException
     {
-        return new \RuntimeException(\sprintf('Inbox event %d does not exist.', $id));
+        return new \RuntimeException("Inbox event {$id} does not exist.");
     }
 }

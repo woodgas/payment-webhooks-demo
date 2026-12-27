@@ -63,7 +63,7 @@ final readonly class ProcessInboxEvent
         $now = $this->clock->now();
 
         // Another worker may have handled it while we were waiting for the lock.
-        if (!$inboxEvent->isDue($now)) {
+        if (! $inboxEvent->isDue($now)) {
             return;
         }
 
@@ -81,7 +81,7 @@ final readonly class ProcessInboxEvent
             $inboxEvent = $this->inbox->getForUpdate($id);
             $now = $this->clock->now();
 
-            if (!$inboxEvent->isDue($now)) {
+            if (! $inboxEvent->isDue($now)) {
                 return;
             }
 

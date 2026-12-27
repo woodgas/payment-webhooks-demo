@@ -42,7 +42,7 @@ final readonly class PayPalWebhookGateway implements WebhookGateway
         $this->verify($body, $headers);
         $event = Payload::fromJson($body);
 
-        return \in_array($event->text('event_type'), self::SUPPORTED, true)
+        return in_array($event->text('event_type'), self::SUPPORTED, true)
             ? [new IncomingEvent($event->identifier('id'), $body)]
             : [];
     }
@@ -73,7 +73,7 @@ final readonly class PayPalWebhookGateway implements WebhookGateway
     {
         $signature = base64_decode($headers['paypal-transmission-sig'] ?? '', true);
 
-        if (false === $signature || '' === $signature) {
+        if ($signature === false || $signature === '') {
             throw new InvalidSignature('Signature header is missing or malformed.');
         }
 
@@ -85,7 +85,7 @@ final readonly class PayPalWebhookGateway implements WebhookGateway
         ]);
         $publicKey = openssl_pkey_get_public($this->certificates->get($headers['paypal-cert-url'] ?? ''));
 
-        if (false === $publicKey || 1 !== openssl_verify($message, $signature, $publicKey, \OPENSSL_ALGO_SHA256)) {
+        if ($publicKey === false || openssl_verify($message, $signature, $publicKey, OPENSSL_ALGO_SHA256) !== 1) {
             throw new InvalidSignature('Signature does not match.');
         }
     }
@@ -96,7 +96,7 @@ final readonly class PayPalWebhookGateway implements WebhookGateway
     private function refundedCapture(Payload $refund): string
     {
         foreach ($refund->objects('links') as $link) {
-            if ('up' === $link->text('rel') && 1 === preg_match('#/captures/([A-Z0-9]+)$#D', $link->text('href'), $matches)) {
+            if ($link->text('rel') === 'up' && preg_match('#/captures/([A-Z0-9]+)$#D', $link->text('href'), $matches) === 1) {
                 return $matches[1];
             }
         }

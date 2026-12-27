@@ -53,7 +53,7 @@ class Payment
     {
         $total = new Money($this->amount, $this->currency);
 
-        if (!$total->equals($captured)) {
+        if (! $total->equals($captured)) {
             throw PaymentRejectedEvent::amountMismatch($total, $captured);
         }
 
@@ -69,7 +69,7 @@ class Payment
      */
     public function fail(): void
     {
-        if (PaymentStatus::Pending === $this->status) {
+        if ($this->status === PaymentStatus::Pending) {
             $this->status = PaymentStatus::Failed;
         }
     }
@@ -79,7 +79,7 @@ class Payment
      */
     public function refund(string $refundReference, Money $refunded, \DateTimeImmutable $now): void
     {
-        if (!$this->isCaptured()) {
+        if (! $this->isCaptured()) {
             throw PaymentNotReady::notCaptured($this->reference);
         }
 
@@ -116,7 +116,7 @@ class Payment
 
     private function isCaptured(): bool
     {
-        return !\in_array($this->status, [PaymentStatus::Pending, PaymentStatus::Failed], true);
+        return ! in_array($this->status, [PaymentStatus::Pending, PaymentStatus::Failed], true);
     }
 
     private function hasRefund(string $reference): bool

@@ -24,7 +24,7 @@ final class PayPalWebhookGatewayTest extends TestCase
 
     protected function setUp(): void
     {
-        $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => \OPENSSL_KEYTYPE_RSA]);
+        $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
         self::assertNotFalse($key);
         $this->privateKey = $key;
 
@@ -79,7 +79,7 @@ final class PayPalWebhookGatewayTest extends TestCase
                     ['rel' => 'up', 'href' => 'https://api.paypal.com/v2/payments/captures/CAPTURE1'],
                 ],
             ],
-        ], \JSON_THROW_ON_ERROR);
+        ], JSON_THROW_ON_ERROR);
 
         self::assertEquals(
             [new PaymentRefunded('CAPTURE1', 'REFUND1', new Money(1050, 'EUR'))],
@@ -98,7 +98,7 @@ final class PayPalWebhookGatewayTest extends TestCase
     private function headers(string $body): array
     {
         $time = '2026-01-01T12:00:00Z';
-        openssl_sign('transmission-1|'.$time.'|WEBHOOK_ID|'.crc32($body), $signature, $this->privateKey, \OPENSSL_ALGO_SHA256);
+        openssl_sign('transmission-1|'.$time.'|WEBHOOK_ID|'.crc32($body), $signature, $this->privateKey, OPENSSL_ALGO_SHA256);
         self::assertIsString($signature);
 
         return [

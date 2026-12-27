@@ -49,6 +49,6 @@ final class PayloadTest extends TestCase
 
     private function payload(string $value, string $currency): Payload
     {
-        return Payload::fromJson(json_encode(['value' => $value, 'currency' => $currency], \JSON_THROW_ON_ERROR));
+        return Payload::fromJson(json_encode(['value' => $value, 'currency' => $currency], JSON_THROW_ON_ERROR));
     }
 }

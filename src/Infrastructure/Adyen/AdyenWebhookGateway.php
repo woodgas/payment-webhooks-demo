@@ -32,7 +32,7 @@ final readonly class AdyenWebhookGateway implements WebhookGateway
         #[\SensitiveParameter]
         string $hexKey,
     ) {
-        if (1 !== preg_match('/^(?:[a-f0-9]{2})+$/Di', $hexKey)) {
+        if (preg_match('/^(?:[a-f0-9]{2})+$/Di', $hexKey) !== 1) {
             throw new \InvalidArgumentException('ADYEN_HMAC_KEY must be a hexadecimal string.');
         }
 
@@ -47,7 +47,7 @@ final readonly class AdyenWebhookGateway implements WebhookGateway
             $notification = $item->object('NotificationRequestItem');
             $this->verify($notification);
 
-            if (\in_array($notification->text('eventCode'), ['AUTHORISATION', 'REFUND'], true)) {
+            if (in_array($notification->text('eventCode'), ['AUTHORISATION', 'REFUND'], true)) {
                 // Adyen's definition of a duplicate: the same eventCode and pspReference.
                 $id = $notification->text('eventCode').':'.$notification->identifier('pspReference');
                 $events[] = new IncomingEvent($id, $notification->toJson());
@@ -60,7 +60,7 @@ final readonly class AdyenWebhookGateway implements WebhookGateway
     public function read(string $payload): array
     {
         $notification = Payload::fromJson($payload);
-        $isSuccessful = 'true' === $notification->text('success');
+        $isSuccessful = $notification->text('success') === 'true';
         $reference = $notification->identifier('pspReference');
 
         return match ($notification->text('eventCode')) {
@@ -98,7 +98,7 @@ final readonly class AdyenWebhookGateway implements WebhookGateway
             ? $notification->object('additionalData')->optionalText('hmacSignature')
             : '';
 
-        if (!hash_equals($expected, $actual)) {
+        if (! hash_equals($expected, $actual)) {
             throw new InvalidSignature('Signature does not match.');
         }
     }

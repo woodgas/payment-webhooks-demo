@@ -26,20 +26,20 @@ final readonly class Payload
     public static function fromJson(string $json): self
     {
         try {
-            $data = json_decode($json, true, 64, \JSON_THROW_ON_ERROR);
+            $data = json_decode($json, true, 64, JSON_THROW_ON_ERROR);
         } catch (\JsonException $error) {
             throw new InvalidPayload('Body is not valid JSON.', previous: $error);
         }
 
-        return new self(\is_array($data) ? $data : throw new InvalidPayload('Body must be a JSON object.'));
+        return new self(is_array($data) ? $data : throw new InvalidPayload('Body must be a JSON object.'));
     }
 
     public function text(string $field): string
     {
         $value = $this->data[$field] ?? null;
 
-        if (!\is_string($value) || '' === $value) {
-            throw new InvalidPayload(\sprintf('Field "%s" must be a non-empty string.', $field));
+        if (! is_string($value) || $value === '') {
+            throw new InvalidPayload("Field \"{$field}\" must be a non-empty string.");
         }
 
         return $value;
@@ -49,7 +49,7 @@ final readonly class Payload
     {
         $value = $this->text($field);
 
-        if (\strlen($value) > self::MAX_IDENTIFIER_LENGTH) {
+        if (strlen($value) > self::MAX_IDENTIFIER_LENGTH) {
             throw new InvalidPayload("Field \"{$field}\" is too long for an id.");
         }
 
@@ -60,21 +60,21 @@ final readonly class Payload
     {
         $value = $this->data[$field] ?? '';
 
-        return \is_string($value) ? $value : throw new InvalidPayload(\sprintf('Field "%s" must be a string.', $field));
+        return is_string($value) ? $value : throw new InvalidPayload("Field \"{$field}\" must be a string.");
     }
 
     public function integer(string $field): int
     {
         $value = $this->data[$field] ?? null;
 
-        return \is_int($value) ? $value : throw new InvalidPayload(\sprintf('Field "%s" must be an integer.', $field));
+        return is_int($value) ? $value : throw new InvalidPayload("Field \"{$field}\" must be an integer.");
     }
 
     public function object(string $field): self
     {
         $value = $this->data[$field] ?? null;
 
-        return new self(\is_array($value) ? $value : throw new InvalidPayload(\sprintf('Field "%s" must be an object.', $field)));
+        return new self(is_array($value) ? $value : throw new InvalidPayload("Field \"{$field}\" must be an object."));
     }
 
     /**
@@ -85,7 +85,7 @@ final readonly class Payload
         $objects = [];
 
         foreach ($this->has($field) ? $this->object($field)->data : [] as $value) {
-            $objects[] = new self(\is_array($value) ? $value : throw new InvalidPayload(\sprintf('Field "%s" must be a list of objects.', $field)));
+            $objects[] = new self(is_array($value) ? $value : throw new InvalidPayload("Field \"{$field}\" must be a list of objects."));
         }
 
         return $objects;
@@ -98,7 +98,7 @@ final readonly class Payload
 
     public function toJson(): string
     {
-        return json_encode($this->data, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES);
+        return json_encode($this->data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     /**
@@ -118,16 +118,16 @@ final readonly class Payload
         $currency = $this->text($currencyField);
         $digits = Currencies::exists($currency)
             ? Currencies::getFractionDigits($currency)
-            : throw new InvalidPayload(\sprintf('Unknown currency "%s".', $currency));
+            : throw new InvalidPayload("Unknown currency \"{$currency}\".");
 
-        if (1 !== preg_match('/^(\d{1,12})(?:\.(\d+))?$/D', $amount, $matches)) {
-            throw new InvalidPayload(\sprintf('Amount "%s" is not a decimal number.', $amount));
+        if (preg_match('/^(\d{1,12})(?:\.(\d+))?$/D', $amount, $matches) !== 1) {
+            throw new InvalidPayload("Amount \"{$amount}\" is not a decimal number.");
         }
 
         $fraction = rtrim($matches[2] ?? '', '0');
 
-        if (\strlen($fraction) > $digits) {
-            throw new InvalidPayload(\sprintf('Amount "%s" is too precise for %s.', $amount, $currency));
+        if (strlen($fraction) > $digits) {
+            throw new InvalidPayload("Amount \"{$amount}\" is too precise for {$currency}.");
         }
 
         return $this->money((int) ($matches[1].str_pad($fraction, $digits, '0')), $currency);

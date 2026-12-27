@@ -51,7 +51,7 @@ class InboxEvent
 
     public function isDue(\DateTimeImmutable $now): bool
     {
-        return InboxStatus::Pending === $this->status && $this->nextAttemptAt <= $now;
+        return $this->status === InboxStatus::Pending && $this->nextAttemptAt <= $now;
     }
 
     public function markProcessed(): void
@@ -65,7 +65,7 @@ class InboxEvent
     {
         $delay = self::RETRY_DELAYS[$this->attempts] ?? null;
 
-        if (null === $delay) {
+        if ($delay === null) {
             $this->markFailed($error);
 
             return;
@@ -73,7 +73,7 @@ class InboxEvent
 
         ++$this->attempts;
         $this->lastError = $error;
-        $this->nextAttemptAt = $now->modify(\sprintf('+%d seconds', $delay));
+        $this->nextAttemptAt = $now->modify("+{$delay} seconds");
     }
 
     public function markFailed(string $error): void

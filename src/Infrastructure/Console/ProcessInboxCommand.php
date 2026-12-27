@@ -34,7 +34,7 @@ final class ProcessInboxCommand extends Command
             ($this->processInboxEvent)($id);
         }
 
-        (new SymfonyStyle($input, $output))->success(\sprintf('Handled %d event(s).', \count($ids)));
+        (new SymfonyStyle($input, $output))->success('Handled '.count($ids).' event(s).');
 
         return Command::SUCCESS;
     }

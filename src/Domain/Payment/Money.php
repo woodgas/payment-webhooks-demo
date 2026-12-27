@@ -17,7 +17,7 @@ final readonly class Money
             throw new \InvalidArgumentException('Amount must be positive.');
         }
 
-        if (1 !== preg_match('/^[A-Z]{3}$/', $currency)) {
+        if (preg_match('/^[A-Z]{3}$/', $currency) !== 1) {
             throw new \InvalidArgumentException('Currency must be a three-letter ISO code.');
         }
     }

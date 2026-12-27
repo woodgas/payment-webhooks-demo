@@ -11,11 +11,11 @@ final class PaymentNotReady extends \DomainException
 {
     public static function notCaptured(string $reference): self
     {
-        return new self(\sprintf('Payment "%s" is not captured yet.', $reference));
+        return new self("Payment \"{$reference}\" is not captured yet.");
     }
 
     public static function notFound(string $provider, string $reference): self
     {
-        return new self(\sprintf('Payment "%s" from "%s" is not known yet.', $reference, $provider));
+        return new self("Payment \"{$reference}\" from \"{$provider}\" is not known yet.");
     }
 }

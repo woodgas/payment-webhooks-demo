@@ -25,10 +25,10 @@ final readonly class PayPalCertificates
      */
     public function get(string $url): string
     {
-        $isTrusted = 1 === preg_match('#^https://([a-z.]+)/v1/notifications/certs/[A-Za-z0-9-]+$#D', $url, $matches)
-            && \in_array($matches[1], self::HOSTS, true);
+        $isTrusted = preg_match('#^https://([a-z.]+)/v1/notifications/certs/[A-Za-z0-9-]+$#D', $url, $matches) === 1
+            && in_array($matches[1], self::HOSTS, true);
 
-        if (!$isTrusted) {
+        if (! $isTrusted) {
             throw new InvalidSignature('Certificate URL does not belong to PayPal.');
         }
 

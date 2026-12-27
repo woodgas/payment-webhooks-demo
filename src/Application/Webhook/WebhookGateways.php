@@ -23,7 +23,7 @@ final readonly class WebhookGateways
      */
     public function get(string $provider): WebhookGateway
     {
-        if (!$this->gateways->has($provider)) {
+        if (! $this->gateways->has($provider)) {
             throw new UnknownProvider("Unknown provider \"{$provider}\".");
         }
 

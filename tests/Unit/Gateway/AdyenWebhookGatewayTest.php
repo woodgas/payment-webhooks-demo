@@ -53,7 +53,7 @@ final class AdyenWebhookGatewayTest extends TestCase
             'eventCode' => 'REFUND',
             'pspReference' => 'REFUND1',
             'originalReference' => '7914073381342284',
-        ]), \JSON_THROW_ON_ERROR);
+        ]), JSON_THROW_ON_ERROR);
 
         self::assertEquals(
             [new PaymentRefunded('7914073381342284', 'REFUND1', new Money(1130, 'EUR'))],
@@ -77,6 +77,6 @@ final class AdyenWebhookGatewayTest extends TestCase
                 static fn (array $notification): array => ['NotificationRequestItem' => $notification],
                 $notifications,
             ),
-        ], \JSON_THROW_ON_ERROR);
+        ], JSON_THROW_ON_ERROR);
     }
 }

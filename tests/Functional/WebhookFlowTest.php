@@ -165,7 +165,7 @@ final class WebhookFlowTest extends WebTestCase
             'id' => $eventId,
             'type' => 'payment_captured',
             'data' => ['id' => 'pay_1', 'amount' => 5000, 'currency' => 'EUR'],
-        ], \JSON_THROW_ON_ERROR);
+        ], JSON_THROW_ON_ERROR);
     }
 
     private function refund(string $eventId, string $refundId, int $amount): string
@@ -174,7 +174,7 @@ final class WebhookFlowTest extends WebTestCase
             'id' => $eventId,
             'type' => 'payment_refunded',
             'data' => ['id' => 'pay_1', 'action_id' => $refundId, 'amount' => $amount, 'currency' => 'EUR'],
-        ], \JSON_THROW_ON_ERROR);
+        ], JSON_THROW_ON_ERROR);
     }
 
     private function send(string $body, int $expectedStatus = 200): void
@@ -219,7 +219,7 @@ final class WebhookFlowTest extends WebTestCase
         $this->entityManager()->clear();
 
         return $this->entityManager()->getRepository($class)->findOneBy($criteria)
-            ?? throw new \LogicException(\sprintf('%s not found.', $class));
+            ?? throw new \LogicException(sprintf('%s not found.', $class));
     }
 
     private function entityManager(): EntityManagerInterface

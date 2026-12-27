@@ -27,7 +27,7 @@ final readonly class CreatePaymentCommand
         #[Argument('ISO currency code')] string $currency = 'EUR',
     ): int {
         $this->payments->add(new Payment($provider, $reference, new Money($amount, $currency)));
-        $io->success(\sprintf('Payment "%s" created.', $reference));
+        $io->success("Payment \"{$reference}\" created.");
 
         return Command::SUCCESS;
     }

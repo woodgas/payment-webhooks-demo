@@ -35,20 +35,20 @@ final readonly class CheckoutComWebhookGateway implements WebhookGateway
         #[\SensitiveParameter]
         private string $secret,
     ) {
-        if ('' === $secret) {
+        if ($secret === '') {
             throw new \InvalidArgumentException('CHECKOUTCOM_WEBHOOK_SECRET must not be empty.');
         }
     }
 
     public function accept(string $body, array $headers): array
     {
-        if (!hash_equals(hash_hmac('sha256', $body, $this->secret), strtolower($headers['cko-signature'] ?? ''))) {
+        if (! hash_equals(hash_hmac('sha256', $body, $this->secret), strtolower($headers['cko-signature'] ?? ''))) {
             throw new InvalidSignature('Signature does not match.');
         }
 
         $event = Payload::fromJson($body);
 
-        return \in_array($event->text('type'), self::SUPPORTED, true)
+        return in_array($event->text('type'), self::SUPPORTED, true)
             ? [new IncomingEvent($event->identifier('id'), $body)]
             : [];
     }
