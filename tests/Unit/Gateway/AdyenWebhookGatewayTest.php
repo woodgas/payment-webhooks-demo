@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Gateway;
 
 use App\Application\Webhook\InvalidSignature;
-use App\Application\Webhook\PaymentEvent;
+use App\Application\Webhook\PaymentCaptured;
+use App\Application\Webhook\PaymentRefunded;
 use App\Domain\Payment\Money;
 use App\Infrastructure\Adyen\AdyenWebhookGateway;
 use PHPUnit\Framework\TestCase;
@@ -33,7 +34,7 @@ final class AdyenWebhookGatewayTest extends TestCase
         self::assertCount(1, $events);
         self::assertSame('AUTHORISATION:7914073381342284', $events[0]->id);
         self::assertEquals(
-            [PaymentEvent::captured('7914073381342284', new Money(1130, 'EUR'))],
+            [new PaymentCaptured('7914073381342284', new Money(1130, 'EUR'))],
             $this->gateway()->read($events[0]->payload),
         );
     }
@@ -55,7 +56,7 @@ final class AdyenWebhookGatewayTest extends TestCase
         ]), \JSON_THROW_ON_ERROR);
 
         self::assertEquals(
-            [PaymentEvent::refunded('7914073381342284', 'REFUND1', new Money(1130, 'EUR'))],
+            [new PaymentRefunded('7914073381342284', 'REFUND1', new Money(1130, 'EUR'))],
             $this->gateway()->read($payload),
         );
     }

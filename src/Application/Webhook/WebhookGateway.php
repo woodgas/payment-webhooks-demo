@@ -8,12 +8,11 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 /**
  * Everything that differs between payment providers. A new provider is one new implementation.
+ * Its #[AsTaggedItem] name is the provider name in the webhook URL.
  */
 #[AutoconfigureTag]
 interface WebhookGateway
 {
-    public function provider(): string;
-
     /**
      * Runs during the HTTP request, so it must be fast.
      *

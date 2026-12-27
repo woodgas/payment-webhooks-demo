@@ -7,9 +7,12 @@ namespace App\Infrastructure\Adyen;
 use App\Application\Webhook\IncomingEvent;
 use App\Application\Webhook\InvalidPayload;
 use App\Application\Webhook\InvalidSignature;
-use App\Application\Webhook\PaymentEvent;
+use App\Application\Webhook\PaymentCaptured;
+use App\Application\Webhook\PaymentFailed;
+use App\Application\Webhook\PaymentRefunded;
 use App\Application\Webhook\WebhookGateway;
 use App\Infrastructure\Payload;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -19,6 +22,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *
  * @see https://docs.adyen.com/development-resources/webhooks/secure-webhooks/verify-hmac-signatures
  */
+#[AsTaggedItem('adyen')]
 final readonly class AdyenWebhookGateway implements WebhookGateway
 {
     private string $key;
@@ -35,11 +39,6 @@ final readonly class AdyenWebhookGateway implements WebhookGateway
         $this->key = (string) hex2bin($hexKey);
     }
 
-    public function provider(): string
-    {
-        return 'adyen';
-    }
-
     public function accept(string $body, array $headers): array
     {
         $events = [];
@@ -50,7 +49,7 @@ final readonly class AdyenWebhookGateway implements WebhookGateway
 
             if (\in_array($notification->text('eventCode'), ['AUTHORISATION', 'REFUND'], true)) {
                 // Adyen's definition of a duplicate: the same eventCode and pspReference.
-                $id = $notification->text('eventCode').':'.$notification->text('pspReference');
+                $id = $notification->text('eventCode').':'.$notification->identifier('pspReference');
                 $events[] = new IncomingEvent($id, $notification->toJson());
             }
         }
@@ -62,17 +61,17 @@ final readonly class AdyenWebhookGateway implements WebhookGateway
     {
         $notification = Payload::fromJson($payload);
         $isSuccessful = 'true' === $notification->text('success');
-        $reference = $notification->text('pspReference');
+        $reference = $notification->identifier('pspReference');
 
         return match ($notification->text('eventCode')) {
             'AUTHORISATION' => [
                 $isSuccessful
-                    ? PaymentEvent::captured($reference, $notification->object('amount')->minorAmount('value', 'currency'))
-                    : PaymentEvent::failed($reference),
+                    ? new PaymentCaptured($reference, $notification->object('amount')->minorAmount('value', 'currency'))
+                    : new PaymentFailed($reference),
             ],
             'REFUND' => $isSuccessful
-                ? [PaymentEvent::refunded(
-                    $notification->text('originalReference'),
+                ? [new PaymentRefunded(
+                    $notification->identifier('originalReference'),
                     $reference,
                     $notification->object('amount')->minorAmount('value', 'currency'),
                 )]
@@ -85,7 +84,7 @@ final readonly class AdyenWebhookGateway implements WebhookGateway
     {
         $amount = $notification->object('amount');
         $signedFields = implode(':', [
-            $notification->text('pspReference'),
+            $notification->identifier('pspReference'),
             $notification->optionalText('originalReference'),
             $notification->text('merchantAccountCode'),
             $notification->optionalText('merchantReference'),

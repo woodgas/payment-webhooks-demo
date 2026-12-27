@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Gateway;
 
 use App\Application\Webhook\InvalidSignature;
-use App\Application\Webhook\PaymentEvent;
+use App\Application\Webhook\PaymentRefunded;
 use App\Domain\Payment\Money;
 use App\Infrastructure\PayPal\PayPalCertificates;
 use App\Infrastructure\PayPal\PayPalWebhookGateway;
@@ -82,7 +82,7 @@ final class PayPalWebhookGatewayTest extends TestCase
         ], \JSON_THROW_ON_ERROR);
 
         self::assertEquals(
-            [PaymentEvent::refunded('CAPTURE1', 'REFUND1', new Money(1050, 'EUR'))],
+            [new PaymentRefunded('CAPTURE1', 'REFUND1', new Money(1050, 'EUR'))],
             $this->gateway()->read($payload),
         );
     }

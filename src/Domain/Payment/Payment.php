@@ -19,7 +19,7 @@ class Payment
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    private ?int $id = null; // @phpstan-ignore property.unusedType (set by Doctrine)
+    private ?int $id = null;
 
     #[ORM\Column(length: 30, enumType: PaymentStatus::class)]
     private PaymentStatus $status = PaymentStatus::Pending;
@@ -102,16 +102,6 @@ class Payment
         $this->status = $this->refundedAmount === $this->amount
             ? PaymentStatus::Refunded
             : PaymentStatus::PartiallyRefunded;
-    }
-
-    public function id(): ?int
-    {
-        return $this->id;
-    }
-
-    public function provider(): string
-    {
-        return $this->provider;
     }
 
     public function status(): PaymentStatus

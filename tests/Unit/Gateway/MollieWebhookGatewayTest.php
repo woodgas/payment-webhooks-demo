@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Gateway;
 
 use App\Application\Webhook\InvalidPayload;
-use App\Application\Webhook\PaymentEvent;
+use App\Application\Webhook\PaymentCaptured;
+use App\Application\Webhook\PaymentRefunded;
 use App\Domain\Payment\Money;
 use App\Infrastructure\Mollie\MollieWebhookGateway;
 use PHPUnit\Framework\TestCase;
@@ -29,8 +30,8 @@ final class MollieWebhookGatewayTest extends TestCase
         ]);
 
         self::assertEquals([
-            PaymentEvent::captured('tr_1', new Money(5000, 'EUR')),
-            PaymentEvent::refunded('tr_1', 're_1', new Money(1050, 'EUR')),
+            new PaymentCaptured('tr_1', new Money(5000, 'EUR')),
+            new PaymentRefunded('tr_1', 're_1', new Money(1050, 'EUR')),
         ], $this->gateway($response)->read('tr_1'));
         self::assertSame('https://api.mollie.com/v2/payments/tr_1?embed=refunds', $response->getRequestUrl());
     }

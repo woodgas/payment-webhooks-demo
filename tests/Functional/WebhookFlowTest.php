@@ -15,7 +15,10 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\JsonMockResponse;
 use Symfony\Component\HttpKernel\KernelInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * The whole path: HTTP request, inbox table, worker, payment. Runs on a real MySQL.
@@ -128,9 +131,31 @@ final class WebhookFlowTest extends WebTestCase
         self::assertCount(0, $this->entityManager()->getRepository(InboxEvent::class)->findAll());
     }
 
-    private function createPayment(): void
+    public function testMollieStateIsFetchedByTheWorker(): void
     {
-        $this->entityManager()->persist(new Payment('checkoutcom', 'pay_1', new Money(5000, 'EUR')));
+        $this->createPayment('mollie', 'tr_1');
+        $mollie = new MockHttpClient(new JsonMockResponse([
+            'status' => 'paid',
+            'amount' => ['value' => '50.00', 'currency' => 'EUR'],
+            '_embedded' => ['refunds' => [
+                ['id' => 're_1', 'status' => 'refunded', 'amount' => ['value' => '20.00', 'currency' => 'EUR']],
+            ]],
+        ]));
+        self::getContainer()->set(HttpClientInterface::class, $mollie);
+
+        $this->client->request('POST', '/webhooks/mollie', content: 'id=tr_1');
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(0, $mollie->getRequestsCount());
+
+        $this->process();
+
+        self::assertSame(1, $mollie->getRequestsCount());
+        self::assertSame(2000, $this->payment('tr_1')->refundedAmount());
+    }
+
+    private function createPayment(string $provider = 'checkoutcom', string $reference = 'pay_1'): void
+    {
+        $this->entityManager()->persist(new Payment($provider, $reference, new Money(5000, 'EUR')));
         $this->entityManager()->flush();
     }
 
@@ -171,9 +196,9 @@ final class WebhookFlowTest extends WebTestCase
         $tester->assertCommandIsSuccessful();
     }
 
-    private function payment(): Payment
+    private function payment(string $reference = 'pay_1'): Payment
     {
-        return $this->reload(Payment::class, ['reference' => 'pay_1']);
+        return $this->reload(Payment::class, ['reference' => $reference]);
     }
 
     private function inboxEvent(string $eventId): InboxEvent

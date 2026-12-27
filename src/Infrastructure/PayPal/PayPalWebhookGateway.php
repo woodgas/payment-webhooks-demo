@@ -7,9 +7,12 @@ namespace App\Infrastructure\PayPal;
 use App\Application\Webhook\IncomingEvent;
 use App\Application\Webhook\InvalidPayload;
 use App\Application\Webhook\InvalidSignature;
-use App\Application\Webhook\PaymentEvent;
+use App\Application\Webhook\PaymentCaptured;
+use App\Application\Webhook\PaymentFailed;
+use App\Application\Webhook\PaymentRefunded;
 use App\Application\Webhook\WebhookGateway;
 use App\Infrastructure\Payload;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -17,6 +20,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *
  * @see https://developer.paypal.com/api/rest/webhooks/rest/
  */
+#[AsTaggedItem('paypal')]
 final readonly class PayPalWebhookGateway implements WebhookGateway
 {
     private const array SUPPORTED = [
@@ -33,18 +37,13 @@ final readonly class PayPalWebhookGateway implements WebhookGateway
     ) {
     }
 
-    public function provider(): string
-    {
-        return 'paypal';
-    }
-
     public function accept(string $body, array $headers): array
     {
         $this->verify($body, $headers);
         $event = Payload::fromJson($body);
 
         return \in_array($event->text('event_type'), self::SUPPORTED, true)
-            ? [new IncomingEvent($event->text('id'), $body)]
+            ? [new IncomingEvent($event->identifier('id'), $body)]
             : [];
     }
 
@@ -54,16 +53,16 @@ final readonly class PayPalWebhookGateway implements WebhookGateway
         $resource = $event->object('resource');
 
         return [match ($event->text('event_type')) {
-            'PAYMENT.CAPTURE.COMPLETED' => PaymentEvent::captured(
-                $resource->text('id'),
+            'PAYMENT.CAPTURE.COMPLETED' => new PaymentCaptured(
+                $resource->identifier('id'),
                 $resource->object('amount')->decimalAmount('value', 'currency_code'),
             ),
-            'PAYMENT.CAPTURE.REFUNDED' => PaymentEvent::refunded(
+            'PAYMENT.CAPTURE.REFUNDED' => new PaymentRefunded(
                 $this->refundedCapture($resource),
-                $resource->text('id'),
+                $resource->identifier('id'),
                 $resource->object('amount')->decimalAmount('value', 'currency_code'),
             ),
-            default => PaymentEvent::failed($resource->text('id')),
+            default => new PaymentFailed($resource->identifier('id')),
         }];
     }
 

@@ -13,6 +13,9 @@ use Symfony\Component\Intl\Currencies;
  */
 final readonly class Payload
 {
+    /** Database columns hold 100 characters, and some gateways add a prefix. */
+    private const int MAX_IDENTIFIER_LENGTH = 80;
+
     /**
      * @param array<mixed> $data
      */
@@ -37,6 +40,17 @@ final readonly class Payload
 
         if (!\is_string($value) || '' === $value) {
             throw new InvalidPayload(\sprintf('Field "%s" must be a non-empty string.', $field));
+        }
+
+        return $value;
+    }
+
+    public function identifier(string $field): string
+    {
+        $value = $this->text($field);
+
+        if (\strlen($value) > self::MAX_IDENTIFIER_LENGTH) {
+            throw new InvalidPayload("Field \"{$field}\" is too long for an id.");
         }
 
         return $value;

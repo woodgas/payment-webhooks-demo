@@ -15,7 +15,7 @@ class Refund
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
-    private ?int $id = null; // @phpstan-ignore property.unusedType (set by Doctrine)
+    private ?int $id = null;
 
     public function __construct(
         #[ORM\ManyToOne(targetEntity: Payment::class, inversedBy: 'refunds')]
@@ -30,28 +30,8 @@ class Refund
     ) {
     }
 
-    public function id(): ?int
-    {
-        return $this->id;
-    }
-
-    public function payment(): Payment
-    {
-        return $this->payment;
-    }
-
     public function reference(): string
     {
         return $this->reference;
-    }
-
-    public function amount(): int
-    {
-        return $this->amount;
-    }
-
-    public function createdAt(): \DateTimeImmutable
-    {
-        return $this->createdAt;
     }
 }

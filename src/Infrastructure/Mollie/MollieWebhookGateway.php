@@ -6,9 +6,13 @@ namespace App\Infrastructure\Mollie;
 
 use App\Application\Webhook\IncomingEvent;
 use App\Application\Webhook\InvalidPayload;
+use App\Application\Webhook\PaymentCaptured;
 use App\Application\Webhook\PaymentEvent;
+use App\Application\Webhook\PaymentFailed;
+use App\Application\Webhook\PaymentRefunded;
 use App\Application\Webhook\WebhookGateway;
 use App\Infrastructure\Payload;
+use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -18,6 +22,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  *
  * @see https://docs.mollie.com/reference/webhooks
  */
+#[AsTaggedItem('mollie')]
 final readonly class MollieWebhookGateway implements WebhookGateway
 {
     public function __construct(
@@ -26,11 +31,6 @@ final readonly class MollieWebhookGateway implements WebhookGateway
         #[\SensitiveParameter]
         private string $apiKey,
     ) {
-    }
-
-    public function provider(): string
-    {
-        return 'mollie';
     }
 
     public function accept(string $body, array $headers): array
@@ -55,10 +55,10 @@ final readonly class MollieWebhookGateway implements WebhookGateway
 
         return match ($payment->text('status')) {
             'paid' => [
-                PaymentEvent::captured($id, $payment->object('amount')->decimalAmount('value', 'currency')),
+                new PaymentCaptured($id, $payment->object('amount')->decimalAmount('value', 'currency')),
                 ...$this->refunds($id, $payment),
             ],
-            'failed', 'canceled', 'expired' => [PaymentEvent::failed($id)],
+            'failed', 'canceled', 'expired' => [new PaymentFailed($id)],
             default => [],
         };
     }
@@ -72,9 +72,9 @@ final readonly class MollieWebhookGateway implements WebhookGateway
 
         foreach ($payment->has('_embedded') ? $payment->object('_embedded')->objects('refunds') : [] as $refund) {
             if ('refunded' === $refund->text('status')) {
-                $events[] = PaymentEvent::refunded(
+                $events[] = new PaymentRefunded(
                     $paymentId,
-                    $refund->text('id'),
+                    $refund->identifier('id'),
                     $refund->object('amount')->decimalAmount('value', 'currency'),
                 );
             }

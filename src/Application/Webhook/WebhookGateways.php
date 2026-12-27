@@ -4,27 +4,29 @@ declare(strict_types=1);
 
 namespace App\Application\Webhook;
 
-use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 
 final readonly class WebhookGateways
 {
     /**
-     * @param iterable<WebhookGateway> $gateways
+     * @param ServiceLocator<WebhookGateway> $gateways
      */
     public function __construct(
-        #[AutowireIterator(WebhookGateway::class)]
-        private iterable $gateways,
+        #[AutowireLocator(WebhookGateway::class)]
+        private ServiceLocator $gateways,
     ) {
     }
 
+    /**
+     * Only the requested gateway is created, so a missing key of one provider does not break the others.
+     */
     public function get(string $provider): WebhookGateway
     {
-        foreach ($this->gateways as $gateway) {
-            if ($gateway->provider() === $provider) {
-                return $gateway;
-            }
+        if (!$this->gateways->has($provider)) {
+            throw new UnknownProvider("Unknown provider \"{$provider}\".");
         }
 
-        throw new UnknownProvider(\sprintf('Unknown provider "%s".', $provider));
+        return $this->gateways->get($provider);
     }
 }

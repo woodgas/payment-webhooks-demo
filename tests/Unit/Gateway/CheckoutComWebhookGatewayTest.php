@@ -33,6 +33,14 @@ final class CheckoutComWebhookGatewayTest extends TestCase
         self::assertSame([], $this->gateway()->accept($body, ['cko-signature' => hash_hmac('sha256', $body, self::SECRET)]));
     }
 
+    public function testTooLongEventIdIsRejected(): void
+    {
+        $body = '{"id":"'.str_repeat('x', 101).'","type":"payment_captured"}';
+
+        $this->expectException(InvalidPayload::class);
+        $this->gateway()->accept($body, ['cko-signature' => hash_hmac('sha256', $body, self::SECRET)]);
+    }
+
     #[DataProvider('brokenPayloads')]
     public function testBrokenPayloadIsRejected(string $payload): void
     {
