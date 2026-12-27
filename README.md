@@ -42,7 +42,7 @@ Each provider proves that a webhook is real in its own way. The rest of the code
 - `src/Application`: the two use cases, `ReceiveWebhook` and `ProcessInboxEvent`, and the interfaces they need.
 - `src/Infrastructure`: HTTP, console, Doctrine and one gateway per provider.
 
-To add a provider, implement `WebhookGateway`. Nothing else changes.
+To add a provider, implement `WebhookGateway` and name it with `#[AsTaggedItem]`. Nothing else changes.
 
 Entities carry Doctrine attributes. Separate mapping files would keep the domain cleaner, but for a project of this size I prefer to see the mapping next to the code.
 
@@ -80,5 +80,7 @@ This runs the code style check, PHPStan and the tests. The functional tests use 
 - Alerts on failed events and a command to replay them.
 - Cleanup of old processed events.
 - Polling the providers for webhooks that never arrive.
+- Checking the expiry date and the trust chain of PayPal's certificate. Its address and the signature are checked.
+- Currencies where Adyen's number of decimals differs from ISO 4217.
 - Partial captures, chargebacks and refunds that fail after they were reported as successful.
 - Manual capture in Adyen. A successful authorisation is treated as a capture.
